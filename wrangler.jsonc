@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mock-interview",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-11-29",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "static",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    { "binding": "KV", "id": "941c1cb04fc74234b7ce71695ae79789" }
+  ]
+  // REGISTER_KEY 는 비밀값: npx wrangler secret put REGISTER_KEY
+}

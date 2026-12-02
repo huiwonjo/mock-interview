@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>모의면접 도우미</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <!-- 1. 면접관 선택 (히어로) -->
+  <main id="setup" class="view hero">
+    <div class="hero-stage" aria-hidden="true">
+      <div id="heroStage" class="stage3d"></div>
+    </div>
+
+    <header class="hero-top">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2Z"/></svg>
+        </span>
+        <h1>면접관 선택</h1>
+      </div>
+      <div class="top-right">
+        <button id="phoneBtn" class="state-pill phone-btn hidden" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 3v13h10V5H7Zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>
+          <span>휴대폰 연결</span>
+        </button>
+        <span id="micState" class="state-pill"><i></i><span>음성 인식 확인 중</span></span>
+      </div>
+    </header>
+
+    <!-- 왼쪽: 면접관 목록 -->
+    <section class="left-panel" aria-label="면접관">
+      <p class="panel-label">면접관 · 목소리</p>
+      <div id="interviewerList" class="roster" role="radiogroup" aria-label="면접관 선택"></div>
+      <button id="previewVoice" class="roster-card action" type="button">
+        <span class="roster-text"><b>목소리 미리 듣기</b><small>선택한 면접관 인사말</small></span>
+        <span class="square-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+        </span>
+      </button>
+      <button id="openMaterials" class="roster-card action" type="button">
+        <span class="roster-text"><b>질문 재료</b><small id="materialsCount">기관·공고·자소서 0/3</small></span>
+        <span class="square-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+        </span>
+      </button>
+    </section>
+
+    <!-- 오른쪽: 면접 설정 -->
+    <section class="right-panel" aria-label="면접 설정">
+      <div class="level">
+        <div class="level-num">
+          <button id="totalDown" class="step" type="button" aria-label="본질문 줄이기">‹</button>
+          <span id="totalNum">05</span>
+          <button id="totalUp" class="step" type="button" aria-label="본질문 늘리기">›</button>
+        </div>
+        <span class="level-tag">본질문</span>
+      </div>
+
+      <div class="who">
+        <h2 id="whoName">인준</h2>
+        <p id="whoDesc">남성 · 또렷한 목소리</p>
+      </div>
+
+      <div class="mode-toggle" role="radiogroup" aria-label="면접 방식">
+        <button type="button" data-mode="real" role="radio">실전</button>
+        <button type="button" data-mode="practice" role="radio">연습</button>
+      </div>
+
+      <ul class="stats">
+        <li>
+          <div class="stat-head"><span>말하기 속도</span><b id="rateLabel">보통</b></div>
+          <div class="meter seg3" id="rateMeter" role="radiogroup" aria-label="말하기 속도">
+            <button type="button" data-rate="-10%" aria-label="느리게"></button>
+            <button type="button" data-rate="+0%" aria-label="보통"></button>
+            <button type="button" data-rate="+10%" aria-label="빠르게"></button>
+          </div>
+        </li>
+        <li>
+          <div class="stat-head"><span>꼬리질문</span><b>최대 2회</b></div>
+          <div class="meter"><i style="width:100%"></i></div>
+        </li>
+        <li>
+          <div class="stat-head"><span>피드백</span><b id="feedbackLabel">종료 후 리포트</b></div>
+          <div class="meter"><i id="feedbackBar"></i></div>
+        </li>
+        <li>
+          <div class="stat-head"><span>예상 소요</span><b id="durationLabel">약 13분</b></div>
+          <div class="meter"><i id="durationBar"></i></div>
+        </li>
+      </ul>
+
+      <div class="skills" aria-label="진행 방식">
+        <span title="음성 질문"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 10v4h4l5 4V6L7 10H3Zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z"/></svg><small>음성 질문</small></span>
+        <span title="꼬리질문"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 4h16v12H7l-3 3V4Zm4 5v2h8V9H8Z"/></svg><small>꼬리질문</small></span>
+        <span title="리포트"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM9 12v2h8v-2H9Zm0 4v2h6v-2H9Z"/></svg><small>리포트</small></span>
+      </div>
+    </section>
+
+    <button id="start" class="start-btn" type="button"><span>면접 시작</span></button>
+
+    <!-- 휴대폰 연결 패널 (PC에서만) -->
+    <div id="phoneSheet" class="sheet right hidden" role="dialog" aria-modal="true" aria-labelledby="phoneTitle">
+      <div class="sheet-body">
+        <div class="sheet-head">
+          <h2 id="phoneTitle">휴대폰으로 열기</h2>
+          <button id="closePhone" class="text-btn" type="button">닫기</button>
+        </div>
+        <p class="hint">휴대폰 카메라로 QR 촬영 → 바로 접속. LTE·다른 와이파이에서도 가능. 이 PC와 도우미 창이 켜져 있는 동안만 동작.</p>
+        <div id="phoneOff">
+          <button id="phoneStart" class="primary wide" type="button">연결 켜기</button>
+          <p id="phoneMsg" class="phone-msg" role="status"></p>
+        </div>
+        <div id="phoneOn" class="hidden">
+          <div id="phoneQr" class="qr"></div>
+          <p class="phone-url"><span id="phoneUrl"></span></p>
+          <p id="phoneNote" class="hint"></p>
+          <button id="phoneStop" class="ghost wide" type="button">연결 끊기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 질문 재료 패널 -->
+    <div id="materials" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="materialsTitle">
+      <div class="sheet-body">
+        <div class="sheet-head">
+          <h2 id="materialsTitle">질문 재료</h2>
+          <button id="closeMaterials" class="text-btn" type="button">완료</button>
+        </div>
+        <p class="hint">필요한 것만 입력. 이 브라우저에만 저장되고 다음 면접 때 그대로 불러옴.</p>
+        <label class="field">기관·회사명
+          <input id="org" placeholder="예: 전남광주연구원">
+        </label>
+        <label class="field">지원 공고·직무
+          <textarea id="posting" rows="4" placeholder="공고의 담당업무·자격요건 등을 붙여넣기"></textarea>
+        </label>
+        <label class="field">자기소개서·이력서
+          <textarea id="resume" rows="7" placeholder="자소서 본문이나 이력 요약을 붙여넣기"></textarea>
+        </label>
+      </div>
+    </div>
+  </main>
+
+  <!-- 2. 면접 화면 -->
+  <main id="interview" class="view room hidden">
+    <aside class="room-stage">
+      <div id="roomStage" class="stage3d"></div>
+      <div class="room-id">
+        <div class="room-name">
+          <b id="roomName">인준</b>
+          <span id="voiceBars" class="voice-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <p id="status" class="status" role="status">준비 중</p>
+      </div>
+    </aside>
+
+    <section class="room-main">
+      <div class="topbar">
+        <span id="modeTag" class="mode-chip"></span>
+        <span id="progress" class="progress"></span>
+        <button id="endBtn" class="text-btn">면접 종료·리포트</button>
+      </div>
+
+      <div id="log" class="log"></div>
+
+      <div class="answer">
+        <div class="answer-head">
+          <span>내 답변</span>
+          <span id="timer" class="timer">0:00</span>
+        </div>
+        <textarea id="answerText" rows="3" placeholder="말하기 버튼을 누르고 답변. 인식된 글자는 직접 고칠 수 있음"></textarea>
+        <div class="answer-btns">
+          <button id="replayBtn" class="ghost" disabled>질문 다시 듣기</button>
+          <button id="micBtn" class="mic" disabled>말하기 시작</button>
+          <button id="sendBtn" class="primary" disabled>답변 전송</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 3. 리포트 화면 -->
+  <main id="report" class="view result hidden">
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5Z"/></svg>
+        </span>
+        <h1>결과 리포트</h1>
+      </div>
+      <span id="reportFile" class="progress"></span>
+      <button id="restartBtn" class="text-btn">새 면접</button>
+    </div>
+    <div class="result-grid">
+      <div id="scoreBox" class="score hidden">
+        <span id="scoreNum">00</span>
+        <span class="level-tag">총점 / 100</span>
+      </div>
+      <article id="reportBody" class="paper md"></article>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

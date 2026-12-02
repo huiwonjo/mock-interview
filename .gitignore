@@ -1,0 +1,15 @@
+results/
+.claude_work/
+__pycache__/
+.access_key
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+
+# 내 PC 전용 설정·비밀값
+.register_key
+.cloudflare.json
