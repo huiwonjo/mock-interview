@@ -2,7 +2,7 @@
 
 AI 면접관이 **음성으로** 질문하고, 답변을 듣고 **꼬리질문**을 이어가며, 어디를 어떻게 고칠지 **코칭·리포트**해 주는 개인용 모의면접 사이트.
 
-- 면접관 선택 화면: Three.js로 직접 모델링한 3D 로봇 면접관 3명 (목소리별)
+- 음성 반응 오브 면접관: 면접관이 말할 때 실제 목소리 크기에 맞춰 오브가 흐물거리며 회전 (원본: 21st.dev voice-powered-orb, ogl 셰이더)
 - 실전 모드(끝나고 리포트) / 연습 모드(답변마다 코칭·예시 답변)
 - 지원 기관·공고·자기소개서를 넣으면 그 내용에 맞춘 질문
 - 휴대폰에서도 사용 (Cloudflare 고정 주소 + 접속 열쇠)
@@ -11,7 +11,7 @@ AI 면접관이 **음성으로** 질문하고, 답변을 듣고 **꼬리질문**
 
 ```
 브라우저(PC·휴대폰)
-  ├─ 화면: static/ (HTML·CSS·JS, Three.js 3D 면접관)
+  ├─ 화면: static/ (HTML·CSS·JS, 음성 반응 오브 orb.js)
   ├─ 말 → 글자: 브라우저 내장 음성 인식 (크롬·엣지·사파리)
   └─ /api/* ──► server.py (내 PC, Python 표준 라이브러리)
                   ├─ 면접관 두뇌: claude -p (Claude 구독 CLI, API 키 불필요)
@@ -51,5 +51,9 @@ python server.py          # http://localhost:3941 자동으로 열림
 - 터널 켜기·끄기는 PC에서 직접 연 화면에서만 가능
 - Worker의 주소 등록은 `REGISTER_KEY` 가 있어야 하고 `*.trycloudflare.com` 주소만 허용
 - 면접 기록(`results/`), 열쇠 파일들은 `.gitignore` 로 저장소에서 제외
+
+## 출처
+
+- 오브: [21st.dev voice-powered-orb](https://21st.dev/community/components?q=ai&preview=%2F%40isaiahbjork%2Fcomponents%2Fvoice-powered-orb) (@isaiahbjork) 셰이더를 React 없이 쓰도록 옮김. 마이크 대신 면접관 목소리에 반응
 
 자세한 사용법: [사용안내.md](사용안내.md)

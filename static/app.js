@@ -46,13 +46,15 @@ function interviewer(voice = ui.voice) { return INTERVIEWERS.find((i) => i.voice
 // 3D 로봇 면접관 (불러오기 실패 시 회색 배경만 표시)
 let robots = null;
 function activeStage() { return robots && ($("setup").classList.contains("hidden") ? robots.room : robots.hero); }
-import("/robot3d.js").then((m) => {
+import("/orb.js").then(async (m) => {
   robots = {
-    hero: new m.RobotStage($("heroStage"), { lookY: -0.42, minDist: 6.6, fitWidth: 2.6 }),
-    room: new m.RobotStage($("roomStage"), { lookY: -0.38, minDist: 6.4, fitWidth: 2.6 }),
+    hero: new m.OrbStage($("heroStage")),
+    room: new m.OrbStage($("roomStage")),
   };
+  robots.hero.setLevelSource(voiceLevel);
+  robots.room.setLevelSource(voiceLevel);
   robots.hero.setVariant(ui.voice, true);
-  const thumbs = m.makeThumbs(INTERVIEWERS.map((i) => i.voice));
+  const thumbs = await m.makeThumbs(INTERVIEWERS.map((i) => i.voice));
   INTERVIEWERS.forEach((i) => (i.thumb = thumbs[i.voice]));
   renderRoster();
 }).catch((e) => { console.warn("3D 면접관 불러오기 실패", e); document.body.classList.add("no3d"); });
@@ -204,9 +206,36 @@ function show(view) {
 const player = new Audio();
 player.setAttribute("playsinline", "");
 let audioPrimed = false;
+// 면접관 목소리 크기(0~1): 오브가 흐물거리는 정도에 사용
+let audioCtx = null, analyser = null, levelBuf = null, levelSmooth = 0;
+function setupAnalyser() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    const src = audioCtx.createMediaElementSource(player);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    levelBuf = new Uint8Array(analyser.fftSize);
+    src.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  } catch (_) { audioCtx = null; analyser = null; }
+}
+function voiceLevel() {
+  if (!analyser || player.paused) return 0;
+  analyser.getByteTimeDomainData(levelBuf);
+  let sum = 0;
+  for (let i = 0; i < levelBuf.length; i++) { const d = (levelBuf[i] - 128) / 128; sum += d * d; }
+  const rms = Math.sqrt(sum / levelBuf.length);
+  levelSmooth += (Math.min(1, rms * 5) - levelSmooth) * 0.5;
+  return Math.max(0.02, levelSmooth);
+}
 function primeAudio() {
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   if (audioPrimed) return;
   audioPrimed = true;
+  setupAnalyser();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
   const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
   w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
